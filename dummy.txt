@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  DONOR
+  HOSPITAL
+  ADMIN
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CANCELLED
+  COMPLETED
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DonationStatus {
+  PENDING
+  COMPLETED
+  REJECTED
+}
+
+enum RequestPriority {
+  NORMAL
+  URGENT
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      Role
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  donar    Donor?
+  hospital Hospital?
+}
+
+model Donor {
+  id         String  @id @default(uuid())
+  userId     String  @unique
+  name       String
+  phone      String
+  bloodGroup String
+  address    String?
+
+  user User @relation(fields: [userId], references: [id])
+
+  appointments Appointment[]
+  donations    Donation[]
+}
+
+model Hospital {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  hospitalName  String
+  licenseId     String   @unique
+  address       String
+  city          String
+  state         String
+  contactPerson String
+  phone         String
+  createdAt     DateTime @default(now())
+
+  user     User           @relation(fields: [userId], references: [id])
+  requests BloodRequest[]
+}
+
+model BloodRequest {
+  id         String          @id @default(uuid())
+  hospitalId String
+  bloodGroup String
+  quantity   Int
+  priority   RequestPriority
+  status     RequestStatus   @default(PENDING)
+  createdAt  DateTime        @default(now())
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+}
+
+model Appointment {
+  id        String            @id @default(uuid())
+  donorId   String
+  date      DateTime
+  status    AppointmentStatus
+  createdAt DateTime          @default(now())
+  donor     Donor             @relation(fields: [donorId], references: [id])
+}
+
+model Donation {
+  id        String         @id @default(uuid())
+  donorId   String
+  date      DateTime       @default(now())
+  status    DonationStatus @default(PENDING)
+  createdAt DateTime       @default(now())
+
+  donor Donor @relation(fields: [donorId], references: [id])
+}
+
+model BloodStock {
+  id         String @id @default(uuid())
+  bloodGroup String
+  quantity   Int
+  updatedAt DateTime @updatedAt
+}
